@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Admin</title>
+<style>
+  :root{
+    --bg:#EDF0F4; --card:#FFFFFF; --ink:#151C2C; --slate:#5E677A; --faint:#9AA2B2;
+    --line:#DFE3EA; --soft:#F4F6F9;
+    --cobalt:#2546D9; --cobaltDeep:#1A34A8; --cobaltSoft:#E8EDFF;
+    --go:#0E8F63; --goSoft:#E2F5EC;
+    --stop:#C8291D; --stopSoft:#FDECEA;
+    --amber:#A86400; --amberSoft:#FFF2D9;
+    --camFrom:#33405A; --camTo:#151C2C;
+    --radius-card:20px; --radius-btn-lg:16px; --radius-btn:12px; --radius-field:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'IBM Plex Sans',sans-serif;-webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer;border:0;background:none}
+  input,select{font:inherit;color:var(--ink)}
+  .hidden{display:none!important}
+
+  /* ---- Layout ---- */
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px 100px}
+
+  /* ---- Login ---- */
+  .login{max-width:400px;margin:0 auto;padding:100px 24px 60px;display:flex;flex-direction:column;align-items:center}
+  .login-logo{width:56px;height:56px;border-radius:16px;background:var(--cobalt);display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+  .login-logo svg{width:28px;height:28px;color:#fff}
+  .brand{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:6px;display:none}
+  h1{font-size:24px;font-weight:700;margin:0 0 8px;text-align:center}
+  .login-sub{color:var(--slate);font-size:14px;text-align:center;margin-bottom:28px;max-width:320px;line-height:1.5}
+  .login-hint{color:var(--faint);font-size:13px;text-align:center;margin-top:20px;line-height:1.5}
+  .field-wrap{position:relative;width:100%;margin-bottom:16px}
+  .field-wrap .field-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+  .field{width:100%;height:52px;padding:0 16px 0 46px;border:2px solid var(--line);border-radius:var(--radius-field);background:var(--card);font-size:16px;transition:border-color .15s}
+  .field:focus{outline:none;border-color:var(--cobalt);box-shadow:0 0 0 3px var(--cobaltSoft)}
+  .btn{height:44px;padding:0 20px;border-radius:var(--radius-btn);background:var(--cobalt);color:#fff;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}
+  .btn:hover{background:var(--cobaltDeep)}
+  .btn.lg{height:56px;border-radius:var(--radius-btn-lg);font-size:15px}
+  .btn.sm{height:36px;padding:0 14px;font-size:13px;border-radius:var(--radius-btn)}
+  .btn.block{width:100%}
+  .btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+  .btn.ghost:hover{background:var(--soft);border-color:var(--slate)}
+  .btn:disabled{opacity:.45;pointer-events:none}
+  .err{color:var(--stop);min-height:20px;margin-top:12px;display:flex;align-items:center;gap:6px;font-size:14px}
+  .err svg{flex-shrink:0}
+
+  /* ---- Header ---- */
+  header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  header .wrap{display:flex;align-items:center;gap:16px;padding-bottom:0}
+  header .title{font-weight:700;font-size:17px;padding:16px 0;white-space:nowrap}
+  .link{background:none;color:var(--slate);font-size:13px;font-weight:500;padding:6px 0;text-decoration:underline;text-underline-offset:2px}
+
+  /* ---- Bottom Tab Bar ---- */
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+  .bottom-nav nav{display:flex;max-width:600px;margin:0 auto}
+  .bottom-nav nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 10px;color:var(--slate);font-size:11px;font-weight:600;position:relative;background:none;border:none}
+  .bottom-nav nav button svg{width:22px;height:22px}
+  .bottom-nav nav button.on{color:var(--cobalt)}
+  .bottom-nav nav button .tab-badge{position:absolute;top:4px;right:calc(50% - 18px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--stop);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1}
+
+  /* Desktop top nav override */
+  @media (min-width:701px){
+    .bottom-nav{position:static;background:none;border:none;padding-bottom:0}
+    .bottom-nav nav{max-width:none;gap:4px}
+    .bottom-nav nav button{flex-direction:row;gap:6px;padding:14px 14px 12px;font-size:13px;border-bottom:2px solid transparent}
+    .bottom-nav nav button.on{border-bottom-color:var(--cobalt);color:var(--cobalt)}
+    .bottom-nav nav button svg{width:18px;height:18px}
+    .bottom-nav nav button .tab-badge{position:static;margin-left:4px}
+    header .wrap{flex-wrap:wrap}
+    .desktop-nav-slot{display:flex;flex:1;overflow-x:auto}
+  }
+  @media (max-width:700px){
+    .desktop-nav-slot{display:none}
+    header .title{flex:1}
+  }
+
+  /* ---- Tools bar ---- */
+  .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 16px}
+
+  /* Segmented control */
+  .seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:var(--radius-btn);padding:3px;gap:2px}
+  .seg button{background:none;padding:7px 14px;border-radius:10px;color:var(--slate);font-weight:600;font-size:13px;transition:all .15s}
+  .seg button.on{background:var(--ink);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+  .tools select,.tools input[type=date],.tools input[type=search]{height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:var(--radius-field);background:var(--card);font-size:14px}
+  .tools input[type=search]:focus,.tools select:focus,.tools input[type=date]:focus{outline:none;border-color:var(--cobalt);box-shadow:0 0 0 3px var(--cobaltSoft)}
+  .grow{flex:1}
+
+  /* ---- KPIs ---- */
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border-radius:var(--radius-card);padding:18px 20px}
+  .kpi small{color:var(--slate);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+  .kpi b{display:block;font-size:28px;margin-top:6px;letter-spacing:-.02em;font-family:'IBM Plex Mono',monospace;font-weight:600}
+
+  /* ---- Card ---- */
+  .card{background:var(--card);border-radius:var(--radius-card);overflow:hidden;margin-bottom:16px}
+  .card h3{margin:0;padding:16px 20px;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}
+
+  /* ---- Table ---- */
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--slate);font-weight:600;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--soft)}
+  td{padding:12px 20px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  .num{text-align:right;font-variant-numeric:tabular-nums;font-family:'IBM Plex Mono',monospace}
+  .sale{cursor:pointer;transition:background .1s}
+  .sale:hover td{background:var(--soft)}
+  .sale .id{font-weight:700;white-space:nowrap}
+  .details td{background:var(--soft);padding:4px 20px 14px}
+  .details table td{padding:6px 0;border:0}
+  .chev{color:var(--slate);transition:transform .15s;display:inline-block}
+  .sale.open .chev{transform:rotate(90deg)}
+  .muted{color:var(--slate)}
+  .mono{font-family:'IBM Plex Mono',monospace}
+
+  /* ---- Pills / badges ---- */
+  .pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;font-size:12px;font-weight:600}
+  .pill::before{content:'';width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .ok{background:var(--goSoft);color:var(--go)}
+  .ok::before{background:var(--go)}
+  .low{background:var(--amberSoft);color:var(--amber)}
+  .low::before{background:var(--amber)}
+  .out{background:var(--stopSoft);color:var(--stop)}
+  .out::before{background:var(--stop)}
+  .empty{padding:48px 20px;text-align:center;color:var(--slate)}
+
+  .diffneg{color:var(--stop);font-weight:700}
+  .diffpos{color:var(--amber);font-weight:700}
+  .diffok{color:var(--go);font-weight:700}
+
+  .badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--stop);color:#fff;font-size:11px;font-weight:700;text-align:center;margin-left:4px}
+
+  /* ---- Approvals ---- */
+  .ap{background:var(--card);border-radius:var(--radius-card);padding:18px 20px;margin-bottom:12px}
+  .ap.pending{box-shadow:inset 0 0 0 2px var(--amber)}
+  .ap .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .ap input{width:130px;height:48px;padding:0 14px;border:2px solid var(--cobalt);border-radius:var(--radius-field);font-size:16px;font-family:'IBM Plex Mono',monospace}
+  .ap input:focus{outline:none;box-shadow:0 0 0 3px var(--cobaltSoft)}
+
+  /* ---- Labels section ---- */
+  .lg{padding:16px 20px;border-bottom:1px solid var(--line)}
+  .lg:last-child{border-bottom:0}
+  .lg-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .lg-act{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .lg-act .cnt{width:110px;text-align:left}
+  .cnt{width:80px;padding:0 10px;height:40px;border:1.5px solid var(--line);border-radius:10px;text-align:right;font-size:14px}
+  .cnt:focus{outline:none;border-color:var(--cobalt);box-shadow:0 0 0 3px var(--cobaltSoft)}
+  .mk{/* button style from .btn */}
+  .rp{/* link style */}
+
+  /* ---- Camera ---- */
+  .cam{border-radius:var(--radius-card);overflow:hidden;background:linear-gradient(135deg,var(--camFrom),var(--camTo));height:240px;margin-bottom:16px;position:relative;max-width:520px}
+  .cam video{width:100%;height:100%;object-fit:cover}
+  .cam.hit{box-shadow:0 0 0 4px var(--go)}
+
+  /* ---- Notes / Results ---- */
+  .note{background:var(--card);border-radius:var(--radius-card);padding:16px 20px;margin-bottom:16px;color:var(--slate);line-height:1.6}
+  .result{background:var(--goSoft);border-radius:var(--radius-card);padding:18px 20px;margin-bottom:16px}
+  .result.bad{background:var(--stopSoft)}
+
+  /* ---- Checkboxes as toggle switches ---- */
+  .check{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:14px}
+  .check input[type=checkbox]{-webkit-appearance:none;appearance:none;width:44px;height:26px;background:var(--line);border-radius:13px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+  .check input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .check input[type=checkbox]:checked{background:var(--cobalt)}
+  .check input[type=checkbox]:checked::after{transform:translateX(18px)}
+
+  /* ---- Toast ---- */
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;z-index:40;font-size:14px;font-weight:500;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+  .toast.bad{background:var(--stop)}
+
+  /* ---- Labels grid ---- */
+  #labels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .label{background:#fff;border:1px dashed var(--line);border-radius:10px;padding:10px 10px 6px;text-align:center;break-inside:avoid}
+  .label .ln{font-weight:700;font-size:12px;line-height:1.2;height:2.4em;overflow:hidden;font-family:'IBM Plex Sans',sans-serif}
+  .label .lp{font-size:20px;font-weight:700;margin:4px 0 6px;font-family:'IBM Plex Mono',monospace}
+  .label svg{width:100%;height:58px}
+
+  /* ---- Responsive ---- */
+  @media (max-width:700px){
+    .wrap{padding-bottom:120px}
+    .kpis{grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .kpi{padding:14px}
+    .kpi b{font-size:20px}
+    th,td{padding:10px 14px}
+    .hide-sm{display:none}
+    #labels{grid-template-columns:repeat(2,1fr)}
+  }
+
+  /* ---- Print ---- */
+  @media print{
+    body{background:#fff}
+    body *{visibility:hidden}
+    #labels,#labels *{visibility:visible}
+    #labels{position:absolute;left:0;top:0;width:100%;margin:0;gap:4mm}
+    .label{border:1px dashed #bbb}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="vLogin" class="login">
+  <div class="login-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+  </div>
+  <div class="brand" id="lStore">Admin</div>
+  <h1>Owner sign in</h1>
+  <p class="login-sub">Sales, stock, counts, labels and price approvals. Your reps can't open this page.</p>
+  <div class="field-wrap">
+    <svg class="field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+    <input id="pw" class="field" type="password" placeholder="Admin password" autocomplete="current-password">
+  </div>
+  <button id="pwBtn" class="btn lg block">Open admin</button>
+  <div class="err" id="pwErr"></div>
+  <p class="login-hint">Forgot it? Change 'Admin Password' in the Settings tab</p>
+</div>
+
+<!-- APP -->
+<div id="vApp" class="hidden">
+  <header><div class="wrap">
+    <div class="title" id="hStore">Store</div>
+    <!-- Desktop nav inserted here -->
+    <div class="desktop-nav-slot">
+      <nav id="tabs">
+        <button data-t="sales" class="on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          Sales
+        </button>
+        <button data-t="inv">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          Stock
+        </button>
+        <button data-t="count">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
+          Count
+        </button>
+        <button data-t="labels">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Labels
+        </button>
+        <button data-t="appr">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Approvals <span id="apBadge" class="badge hidden">0</span>
+        </button>
+      </nav>
+    </div>
+    <button class="link" id="outBtn">Sign out</button>
+  </div></header>
+
+  <!-- Bottom tab bar for mobile -->
+  <div class="bottom-nav">
+    <nav id="tabsMobile">
+      <button data-t="sales" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+        Sales
+      </button>
+      <button data-t="inv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        Stock
+      </button>
+      <button data-t="count">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
+        Count
+      </button>
+      <button data-t="labels">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        Labels
+      </button>
+      <button data-t="appr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Approvals
+        <span class="tab-badge hidden" id="apBadgeMobile">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- SALES -->
+  <div class="wrap" id="tSales">
+    <div class="tools">
+      <div class="seg" id="range">
+        <button data-r="today" class="on">Today</button>
+        <button data-r="7">7 days</button>
+        <button data-r="30">30 days</button>
+        <button data-r="all">All</button>
+        <button data-r="custom">Custom</button>
+      </div>
+      <span id="customDates" class="hidden"><input type="date" id="dFrom"> – <input type="date" id="dTo"></span>
+      <select id="repFilter"><option value="">All reps</option></select>
+      <input type="search" id="saleSearch" class="grow" placeholder="Search sale ID, price or label">
+      <button class="btn ghost" id="refreshBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        Refresh
+      </button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>Sales</small><b id="kSales">&ndash;</b></div>
+      <div class="kpi"><small>Items sold</small><b id="kItems">&ndash;</b></div>
+      <div class="kpi"><small>Revenue</small><b id="kRev">&ndash;</b></div>
+    </div>
+    <div class="card" id="repCard">
+      <h3>By sales rep</h3>
+      <table><thead><tr><th>Rep</th><th class="num">Sales</th><th class="num">Items</th><th class="num">Revenue</th></tr></thead><tbody id="repBody"></tbody></table>
+    </div>
+    <div class="card">
+      <h3>All sales <span class="muted" style="font-weight:400">· tap a sale to see what was sold</span></h3>
+      <table><thead><tr><th>Sale</th><th>Date &amp; time</th><th>Rep</th><th class="num hide-sm">Items</th><th class="num">Amount</th></tr></thead><tbody id="salesBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div class="wrap hidden" id="tInv">
+    <div class="tools">
+      <input type="search" id="invSearch" class="grow" placeholder="Search products">
+      <div class="seg" id="invFilter">
+        <button data-f="all" class="on">All</button>
+        <button data-f="low">Low / out</button>
+      </div>
+      <button class="btn ghost" id="invRefresh">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        Refresh
+      </button>
+    </div>
+    <div class="note">Stock = labels still in stock. For new deliveries, create labels in the <b>Labels</b> tab. To add a price group, add a row to the <b>Products</b> tab in your Google Sheet. Changes show here when you refresh.</div>
+    <div class="card">
+      <table><thead><tr><th>Product</th><th class="hide-sm">Barcode</th><th class="num">Price</th><th class="num">In stock</th><th>Status</th></tr></thead><tbody id="invBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- STOCK COUNT -->
+  <div class="wrap hidden" id="tCount">
+    <div class="tools">
+      <button class="btn" id="camToggle">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="8" x2="22" y2="8"/><line x1="6" y1="4" x2="6" y2="8"/></svg>
+        Scan to count
+      </button>
+      <form id="cntForm" class="grow" style="display:flex;gap:8px" autocomplete="off"><input id="cntCode" class="grow" style="height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:var(--radius-field);background:var(--card)" placeholder="Type a label, e.g. EC-20000-0012"><button class="btn ghost" type="submit">Add</button></form>
+      <button class="btn ghost" id="cntReset">Start over</button>
+    </div>
+    <div class="cam hidden" id="cam2"><video id="countVideo" autoplay playsinline muted></video></div>
+    <div class="note">Scan the label on every item on the shelves. Each label counts once, however many times it is scanned. Save to see exactly which labels are missing.</div>
+    <div id="cntResult"></div>
+    <div class="card">
+      <table><thead><tr><th>Price group</th><th class="num">Should have</th><th class="num">Scanned</th><th class="num">Not found yet</th></tr></thead><tbody id="cntBody"></tbody></table>
+    </div>
+    <div class="tools" style="gap:14px">
+      <label class="check"><input type="checkbox" id="fullCount" checked> This is a full count of every price group</label>
+      <label class="check"><input type="checkbox" id="markMissing"> Mark labels not found as missing (they leave stock)</label>
+      <span class="grow"></span>
+      <button class="btn" id="cntSave">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save count
+      </button>
+    </div>
+  </div>
+
+  <!-- APPROVALS -->
+  <div class="wrap hidden" id="tAppr">
+    <div class="tools"><span class="muted grow">Reps ask here when a customer gets a different price. They wait at checkout until you answer. This page checks for new requests every 15 seconds.</span><button class="btn ghost" id="apRefresh">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      Refresh
+    </button></div>
+    <div id="apList"></div>
+  </div>
+
+  <!-- LABELS -->
+  <div class="wrap hidden" id="tLabels">
+    <div class="note">Every item gets its <b>own</b> label, e.g. <span class="mono">EC-20000-0001</span>: brand, price, then the item's own number. A label can be sold only once: scanning it again is refused. When new stock arrives, create one label per item, print, and stick one on each item.</div>
+    <div class="card" id="lblBody"></div>
+    <div class="tools">
+      <span id="lblInfo" class="muted grow"></span>
+      <button class="btn" id="lblPrint">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print these labels
+      </button>
+    </div>
+    <div id="labels"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+/* ===================================================================
+   Config — replace with your deployed Apps Script web app URL
+   =================================================================== */
+var API_URL = 'https://script.google.com/macros/s/AKfycbzFBcxbbKz1BDUKEbaCCu9fGnH2dPN3cgpsaBuhlLTsklo_1bOlgS6WJjxsUVgYE-Op/exec';
+// e.g. 'https://script.google.com/macros/s/AKfycbx.../exec'
+
+/* ===================================================================
+   BarcodeDetector ponyfill — works on all browsers via WASM fallback
+   =================================================================== */
+import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js';
+
+var BARCODE_FORMATS = ['code_128', 'code_39', 'ean_13', 'qr_code'];
+var barcodeDetector = null;
+try { barcodeDetector = new BarcodeDetector({ formats: BARCODE_FORMATS }); } catch(e) { console.warn('BarcodeDetector init:', e); }
+
+/* ===================================================================
+   App state & helpers
+   =================================================================== */
+var A = { token: null, cur: '₦', sales: [], reps: [], inv: [], range: 'today', invF: 'all', counts: {}, stream: null, scanTimer: null, lastCode: '', lastAt: 0, labels: {} };
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function money(n){ return A.cur + Number(n||0).toLocaleString('en-US', {maximumFractionDigits:2}); }
+function int(n){ return Number(n||0).toLocaleString('en-US'); }
+function ss(k, v){ try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch(e) { return null; } }
+function toast(m, bad){ var t = $('toast'); t.textContent = m; t.className = 'toast' + (bad ? ' bad' : ''); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.add('hidden'); }, 2800); }
+
+/* ===================================================================
+   API call — replaces google.script.run
+   Admin functions prepend A.token as first argument.
+   =================================================================== */
+function call(fn){
+  var args = Array.prototype.slice.call(arguments, 1);
+  // Admin functions need token as first arg
+  args = [A.token].concat(args);
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: fn, args: args })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(r){
+    if (!r.ok) {
+      var err = new Error(r.error || 'Server error');
+      if (/SESSION_EXPIRED/.test(err.message)) { logout(); toast('Session expired. Sign in again.', true); }
+      throw err;
+    }
+    return r.data;
+  });
+}
+
+function fmtTime(ms){
+  var d = new Date(ms);
+  return d.toLocaleDateString([], {day:'numeric', month:'short', year:'numeric'}) + ', ' + d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+}
+
+/* ---------- auth ---------- */
+$('pwBtn').onclick = function(){
+  var p = $('pw').value;
+  if (!p) return;
+  $('pwBtn').disabled = true; $('pwErr').textContent = '';
+  fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: 'adminLogin', args: [p] })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(r){
+    if (!r.ok) throw new Error(r.error || 'Login failed');
+    var d = r.data;
+    A.token = d.token; A.cur = d.currency || ''; A.prefix = d.prefix || 'EC';
+    ss('admPrefix', A.prefix);
+    ss('admTok', d.token); ss('admCur', A.cur); ss('admStore', d.store);
+    enter(d.store);
+  })
+  .catch(function(e){
+    $('pwErr').textContent = e.message || String(e); $('pwBtn').disabled = false;
+  });
+};
+$('pw').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('pwBtn').click(); });
+function enter(store){
+  $('hStore').textContent = store; $('pwBtn').disabled = false; $('pw').value = '';
+  $('vLogin').classList.add('hidden'); $('vApp').classList.remove('hidden');
+  loadSales();
+  loadApprovals();
+  clearInterval(A.apPoll); A.apPoll = setInterval(loadApprovals, 15000);
+}
+function logout(){
+  stopCam(); clearInterval(A.apPoll); A.token = null; ss('admTok', null);
+  $('vApp').classList.add('hidden'); $('vLogin').classList.remove('hidden');
+}
+$('outBtn').onclick = logout;
+
+/* ---------- tabs ---------- */
+var TABS = { sales: 'tSales', inv: 'tInv', count: 'tCount', labels: 'tLabels', appr: 'tAppr' };
+$('tabs').onclick = function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  var t = b.getAttribute('data-t');
+  Array.prototype.forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+  Object.keys(TABS).forEach(function(k){ $(TABS[k]).classList.toggle('hidden', k !== t); });
+  if (t !== 'count') stopCam();
+  if (t === 'inv' || t === 'labels' || t === 'count') { if (!A.inv.length) loadInv(); else renderAllInv(); }
+  if (t === 'appr') loadApprovals();
+};
+
+/* ---------- sales ---------- */
+function rangeMs(){
+  var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (A.range === 'today') return [start.getTime(), 0];
+  if (A.range === '7') return [start.getTime() - 6 * 864e5, 0];
+  if (A.range === '30') return [start.getTime() - 29 * 864e5, 0];
+  if (A.range === 'custom') {
+    var f = $('dFrom').value, t = $('dTo').value;
+    var fm = f ? new Date(f + 'T00:00:00').getTime() : 0;
+    var tm = t ? new Date(t + 'T23:59:59').getTime() : 0;
+    return [fm, tm];
+  }
+  return [0, 0];
+}
+function loadSales(){
+  var r = rangeMs();
+  $('salesBody').innerHTML = '<tr><td colspan="5" class="empty">Loading…</td></tr>';
+  call('getSalesHistory', r[0], r[1], $('repFilter').value).then(function(d){
+    A.sales = d.sales;
+    if (!A.reps.length || A.reps.join() !== d.reps.join()) {
+      A.reps = d.reps;
+      var cur = $('repFilter').value;
+      $('repFilter').innerHTML = '<option value="">All reps</option>' + d.reps.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    }
+    renderSales();
+  }).catch(function(e){ $('salesBody').innerHTML = '<tr><td colspan="5" class="empty">' + esc(e.message) + '</td></tr>'; });
+}
+function renderSales(){
+  var q = $('saleSearch').value.trim().toLowerCase();
+  var list = A.sales.filter(function(s){
+    if (!q) return true;
+    if (s.id.toLowerCase().indexOf(q) >= 0) return true;
+    return s.items.some(function(i){ return i.name.toLowerCase().indexOf(q) >= 0 || i.barcode.indexOf(q) >= 0 || (i.labels || '').toLowerCase().indexOf(q) >= 0; });
+  });
+  var items = 0, rev = 0, by = {};
+  list.forEach(function(s){
+    items += s.totalQty; rev += s.total;
+    var b = by[s.rep] = by[s.rep] || { n: 0, q: 0, t: 0 };
+    b.n++; b.q += s.totalQty; b.t += s.total;
+  });
+  $('kSales').textContent = int(list.length); $('kItems').textContent = int(items); $('kRev').textContent = money(rev);
+  var reps = Object.keys(by).sort(function(a, b){ return by[b].t - by[a].t; });
+  $('repCard').classList.toggle('hidden', !reps.length);
+  $('repBody').innerHTML = reps.map(function(r){
+    return '<tr><td><b>' + esc(r) + '</b></td><td class="num">' + int(by[r].n) + '</td><td class="num">' + int(by[r].q) + '</td><td class="num">' + money(by[r].t) + '</td></tr>';
+  }).join('');
+  if (!list.length) { $('salesBody').innerHTML = '<tr><td colspan="5" class="empty">No sales for this period.</td></tr>'; return; }
+  $('salesBody').innerHTML = list.slice(0, 1000).map(function(s, i){
+    return '<tr class="sale" data-i="' + i + '"><td class="id"><span class="chev">›</span> ' + esc(s.id) + '</td><td>' + fmtTime(s.time) +
+      '</td><td>' + esc(s.rep) + '</td><td class="num hide-sm">' + int(s.totalQty) + '</td><td class="num"><b>' + money(s.total) + '</b></td></tr>' +
+      '<tr class="details hidden" id="det' + i + '"><td colspan="5"><table>' + s.items.map(function(it){
+        return '<tr><td>' + int(it.qty) + ' × ' + esc(it.name) + ' <span class="muted">(' + money(it.price) + ' each)</span>' + (it.labels ? '<div class="mono muted" style="font-size:12px">' + esc(it.labels) + '</div>' : '') + (it.note ? '<div class="diffpos" style="font-size:12px;font-weight:500">' + esc(it.note) + '</div>' : '') + '</td><td class="num">' + money(it.total) + '</td></tr>';
+      }).join('') + '</table></td></tr>';
+  }).join('') + (list.length > 1000 ? '<tr><td colspan="5" class="empty">Showing newest 1,000. Narrow the dates to see older sales.</td></tr>' : '');
+}
+$('salesBody').onclick = function(e){
+  var tr = e.target.closest('tr.sale'); if (!tr) return;
+  tr.classList.toggle('open'); $('det' + tr.getAttribute('data-i')).classList.toggle('hidden');
+};
+$('range').onclick = function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  A.range = b.getAttribute('data-r');
+  Array.prototype.forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+  $('customDates').classList.toggle('hidden', A.range !== 'custom');
+  if (A.range !== 'custom') loadSales();
+};
+$('dFrom').onchange = $('dTo').onchange = loadSales;
+$('repFilter').onchange = loadSales;
+$('refreshBtn').onclick = loadSales;
+$('saleSearch').oninput = renderSales;
+
+/* ---------- inventory ---------- */
+function loadInv(){
+  $('invBody').innerHTML = '<tr><td colspan="5" class="empty">Loading…</td></tr>';
+  return call('getInventory').then(function(d){ A.inv = d; renderAllInv(); });
+}
+function status(p){
+  if (p.stock < 0) return '<span class="pill out">Below zero – recount</span>';
+  if (p.stock === 0) return '<span class="pill out">Out of stock</span>';
+  if (p.stock <= p.low) return '<span class="pill low">Low</span>';
+  return '<span class="pill ok">OK</span>';
+}
+function renderAllInv(){ renderInv(); renderCount(); renderLabels(); }
+function renderInv(){
+  var q = $('invSearch').value.trim().toLowerCase();
+  var list = A.inv.filter(function(p){
+    if (A.invF === 'low' && p.stock > p.low) return false;
+    return !q || p.name.toLowerCase().indexOf(q) >= 0 || p.barcode.indexOf(q) >= 0;
+  });
+  $('invBody').innerHTML = list.length ? list.map(function(p){
+    return '<tr><td><b>' + esc(p.name) + '</b></td><td class="hide-sm muted">' + esc(p.barcode) + '</td><td class="num">' + money(p.price) +
+      '</td><td class="num"><b>' + int(p.stock) + '</b></td><td>' + status(p) + '</td></tr>';
+  }).join('') : '<tr><td colspan="5" class="empty">No products.</td></tr>';
+}
+$('invSearch').oninput = renderInv;
+$('invRefresh').onclick = loadInv;
+$('invFilter').onclick = function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  A.invF = b.getAttribute('data-f');
+  Array.prototype.forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+  renderInv();
+};
+
+/* ---------- stock count (by label) ---------- */
+function groupOf(code){ var m = /^([A-Z0-9]+)-(\d+)-(\d{1,8})$/.exec(code); return m && m[1] === (A.prefix || 'EC') ? m[2] : null; }
+function renderCount(){
+  var by = {};
+  Object.keys(A.counts).forEach(function(c){ var g = groupOf(c); by[g] = (by[g] || 0) + 1; });
+  $('cntBody').innerHTML = A.inv.length ? A.inv.map(function(p){
+    var n = by[p.barcode] || 0, left = p.stock - n;
+    return '<tr><td><b>' + esc(p.name) + '</b></td><td class="num">' + int(p.stock) + '</td><td class="num"><b>' + int(n) + '</b></td><td class="num">' +
+      (n === 0 ? '<span class="muted">–</span>' : left > 0 ? '<span class="diffneg">' + int(left) + '</span>' : '<span class="diffok">✓ all found</span>') + '</td></tr>';
+  }).join('') : '<tr><td colspan="4" class="empty">No price groups.</td></tr>';
+}
+function countAdd(code){
+  code = String(code).trim().toUpperCase();
+  if (!groupOf(code)) { toast(code + ' is not one of our item labels (' + (A.prefix || 'EC') + '-price-number)', true); try{navigator.vibrate&&navigator.vibrate([80,60,80]);}catch(e){} return; }
+  if (A.counts[code]) { toast(code + ' already counted'); return; }
+  A.counts[code] = 1;
+  try{navigator.vibrate&&navigator.vibrate(50);}catch(e){}
+  $('cam2').classList.add('hit'); setTimeout(function(){ $('cam2').classList.remove('hit'); }, 300);
+  toast(code + ' counted (' + Object.keys(A.counts).length + ' labels)');
+  renderCount();
+}
+function countScan(code){
+  var now = Date.now();
+  if (code === A.lastCode && now - A.lastAt < 1500) return;
+  A.lastCode = code; A.lastAt = now;
+  countAdd(code);
+}
+$('cntForm').onsubmit = function(e){ e.preventDefault(); var v = $('cntCode').value.trim(); if (v) { countAdd(v); $('cntCode').value = ''; } };
+$('cntReset').onclick = function(){
+  if (Object.keys(A.counts).length && !confirm('Clear all scanned labels?')) return;
+  A.counts = {}; $('cntResult').innerHTML = ''; loadInv();
+};
+
+/* ---------- camera for stock count — native getUserMedia + BarcodeDetector ---------- */
+$('camToggle').onclick = function(){
+  if (A.stream) { stopCam(); return; }
+  if (!barcodeDetector) { toast('Barcode scanner not available. Type the labels instead.', true); return; }
+  $('cam2').classList.remove('hidden');
+  var video = $('countVideo');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
+    .then(function(stream){
+      A.stream = stream;
+      video.srcObject = stream;
+      video.play();
+      $('camToggle').textContent = 'Stop scanning';
+      // Start barcode detection loop
+      A.scanTimer = setInterval(function(){
+        if (video.readyState < 2) return;
+        barcodeDetector.detect(video).then(function(barcodes){
+          if (barcodes.length) countScan(barcodes[0].rawValue);
+        }).catch(function(){});
+      }, 200);
+    })
+    .catch(function(err){
+      console.warn('Camera error:', err);
+      $('cam2').classList.add('hidden');
+      toast('Camera not available on this device. Type the labels instead.', true);
+    });
+};
+function stopCam(){
+  if (A.scanTimer) { clearInterval(A.scanTimer); A.scanTimer = null; }
+  if (A.stream) { A.stream.getTracks().forEach(function(t){ t.stop(); }); A.stream = null; }
+  var video = $('countVideo');
+  video.srcObject = null;
+  $('cam2').classList.add('hidden');
+  $('camToggle').textContent = 'Scan to count';
+}
+
+$('cntSave').onclick = function(){
+  var codes = Object.keys(A.counts), full = $('fullCount').checked, mark = $('markMissing').checked;
+  if (!codes.length) { toast('Scan at least one label first.', true); return; }
+  if (!confirm('Save count of ' + codes.length + ' labels?' + (full ? '\n\nEvery price group is included.' : '\n\nOnly price groups you scanned are included.') + (mark ? '\n\nLabels not found will be marked missing and leave stock.' : ''))) return;
+  $('cntSave').disabled = true;
+  call('saveStockCount', codes, full, mark).then(function(r){
+    var rows = r.groups.map(function(g){
+      return '<div style="margin-top:8px"><b>' + esc(g.name) + '</b>: ' + g.counted + ' of ' + g.expected + ' found' +
+        (g.missing.length ? ' · <span class="diffneg">' + g.missing.length + ' missing</span><div class="mono muted" style="font-size:12px;word-break:break-word">' + g.missing.map(esc).join(', ') + '</div>' : ' · <span class="diffok">all found</span>') + '</div>';
+    }).join('');
+    var extra = '';
+    if (r.soldPresent.length) extra += '<div style="margin-top:10px" class="diffpos">On the shelf but recorded as sold (check these sales): ' + r.soldPresent.map(function(x){ return esc(x.code) + ' (' + esc(x.saleId) + ', ' + esc(x.rep) + ')'; }).join(', ') + '</div>';
+    if (r.unknown.length) extra += '<div style="margin-top:6px" class="muted">Unknown labels ignored: ' + r.unknown.map(esc).join(', ') + '</div>';
+    $('cntResult').innerHTML = '<div class="result' + (r.missingTotal ? ' bad' : '') + '"><b>Count ' + esc(r.id) + ' saved.</b> ' +
+      (r.missingTotal ? r.missingTotal + ' items missing, worth ' + money(r.missingValue) + '.' : 'Nothing missing.') + rows + extra +
+      '<div style="margin-top:10px" class="muted">' + (r.marked ? 'Missing labels were marked missing and removed from stock.' : 'Stock was not changed. The count is saved in the "Stock Counts" tab, with the missing labels listed.') + '</div></div>';
+    window.scrollTo(0, 0);
+    if (r.marked) { A.counts = {}; }
+    loadInv();
+  }).catch(function(e){ toast(e.message, true); }).then(function(){ $('cntSave').disabled = false; });
+};
+
+/* ---------- labels (unique per item) ---------- */
+A.printSet = null;
+function renderLabels(){
+  $('lblBody').innerHTML = A.inv.map(function(p){
+    return '<div class="lg"><div class="lg-top"><div><b>' + esc(p.name) + '</b><div class="muted mono" style="font-size:12px">' + esc(A.prefix || 'EC') + '-' + esc(p.barcode) + '-0001, -0002 …</div></div>' +
+      '<div class="num"><b>' + int(p.stock) + '</b><div class="muted" style="font-size:12px">in stock</div></div></div>' +
+      '<div class="lg-act"><input class="cnt lbl" type="number" min="1" max="500" inputmode="numeric" data-b="' + esc(p.barcode) + '" placeholder="How many">' +
+      '<button class="btn mk" data-b="' + esc(p.barcode) + '">Create labels</button><span class="grow"></span><button class="link rp" data-b="' + esc(p.barcode) + '">Reprint in-stock</button></div></div>';
+  }).join('');
+}
+$('lblBody').addEventListener('click', function(e){
+  var mk = e.target.closest('button.mk'), rp = e.target.closest('button.rp');
+  if (mk) {
+    var g = mk.getAttribute('data-b'), inp = $('lblBody').querySelector('input[data-b="' + g + '"]');
+    var n = Math.floor(Number(inp.value) || 0);
+    if (!(n > 0)) { toast('Type how many new labels you need.', true); return; }
+    if (!confirm('Create ' + n + ' new labels for ' + money(Number(g)) + ' items?\n\nStock goes up by ' + n + '.')) return;
+    mk.disabled = true;
+    call('createLabels', g, n).then(function(r){
+      A.printSet = r; inp.value = ''; drawLabels(); loadInv();
+      toast(n + ' labels created. Print them now.');
+    }).catch(function(err){ toast(err.message, true); }).then(function(){ mk.disabled = false; });
+  }
+  if (rp) {
+    call('getInStockLabels', rp.getAttribute('data-b')).then(function(r){
+      if (!r.codes.length) { toast('No labels in stock for this price.', true); return; }
+      A.printSet = r; drawLabels();
+    }).catch(function(err){ toast(err.message, true); });
+  }
+});
+function drawLabels(){
+  var box = $('labels'), r = A.printSet;
+  if (!r) { box.innerHTML = ''; $('lblInfo').textContent = 'Create labels or reprint in-stock ones to see them here.'; return; }
+  $('lblInfo').textContent = r.codes.length + ' labels for ' + r.name + ' (' + r.codes[0] + ' to ' + r.codes[r.codes.length - 1] + ')';
+  box.innerHTML = r.codes.map(function(c){
+    return '<div class="label"><div class="lp">' + money(r.price) + '</div><svg data-code="' + esc(c) + '"></svg></div>';
+  }).join('');
+  if (typeof JsBarcode === 'undefined') return;
+  Array.prototype.forEach.call(box.querySelectorAll('svg'), function(svg){
+    try { JsBarcode(svg, svg.getAttribute('data-code'), { format: 'CODE128', height: 46, width: 1.6, fontSize: 13, margin: 2, displayValue: true }); } catch(e) {}
+  });
+}
+$('lblPrint').onclick = function(){
+  if (!$('labels').children.length) { toast('Create or reprint labels first.', true); return; }
+  window.print();
+};
+
+/* ---------- approvals ---------- */
+function loadApprovals(){
+  if (!A.token) return;
+  call('getApprovals').then(function(list){
+    A.approvals = list;
+    var n = list.filter(function(a){ return a.status === 'Pending'; }).length;
+    var b = $('apBadge'); b.textContent = n; b.classList.toggle('hidden', !n);
+    if (n > (A.lastPending || 0)) toast(n + ' price change request' + (n > 1 ? 's' : '') + ' waiting in Approvals');
+    A.lastPending = n;
+    renderApprovals();
+  }).catch(function(){});
+}
+function renderApprovals(){
+  var list = A.approvals || [];
+  if (!list.length) { $('apList').innerHTML = '<div class="note">No price change requests yet.</div>'; return; }
+  $('apList').innerHTML = list.map(function(a){
+    var head = '<div style="display:flex;justify-content:space-between;gap:10px"><div><b>' + esc(a.rep) + '</b> <span class="muted">' + esc(a.id) + ', ' + fmtTime(a.time) + '</span></div>' +
+      (a.status === 'Pending' ? '<span class="pill low">Waiting</span>' : a.status === 'Approved' ? '<span class="pill ok">Approved</span>' : a.status === 'Used' ? '<span class="pill ok">Used in ' + esc(a.saleId) + '</span>' : '<span class="pill out">' + esc(a.decidedBy.indexOf('Cancelled') === 0 ? 'Cancelled' : 'Declined') + '</span>') + '</div>';
+    var body = '<div style="margin-top:8px;font-size:16px">' + a.qty + ' × ' + money(a.normal) + ' item at <b>' + money(a.requested) + '</b> each</div>' +
+      '<div class="muted">Normal total ' + money(a.qty * a.normal) + ', asked ' + money(a.qty * a.requested) + '. Reason: ' + esc(a.reason) + '</div>' +
+      '<div class="mono muted" style="font-size:12px;margin-top:4px">' + esc(a.labels) + '</div>';
+    var act = a.status === 'Pending'
+      ? '<div class="row"><input type="number" inputmode="numeric" id="apP_' + esc(a.id) + '" value="' + a.requested + '"><button class="btn" data-ok="' + esc(a.id) + '">Approve</button><button class="btn ghost" data-no="' + esc(a.id) + '">Decline</button></div>'
+      : (a.status === 'Approved' || a.status === 'Used' ? '<div class="muted" style="margin-top:8px">Approved at ' + money(a.approved) + ' by ' + esc(a.decidedBy) + '</div>' : '');
+    return '<div class="ap' + (a.status === 'Pending' ? ' pending' : '') + '">' + head + body + act + '</div>';
+  }).join('');
+}
+$('apList').addEventListener('click', function(e){
+  var ok = e.target.closest('button[data-ok]'), no = e.target.closest('button[data-no]');
+  var id = ok ? ok.getAttribute('data-ok') : no ? no.getAttribute('data-no') : null;
+  if (!id) return;
+  var price = ok ? Number($('apP_' + id).value) : 0;
+  if (ok && !(price > 0)) { toast('Type a valid price.', true); return; }
+  (ok || no).disabled = true;
+  call('decidePrice', id, !!ok, price).then(function(){
+    toast(ok ? 'Approved. The rep sees it in a few seconds.' : 'Declined.');
+    loadApprovals();
+  }).catch(function(err){ toast(err.message, true); loadApprovals(); });
+});
+$('apRefresh').onclick = loadApprovals;
+
+/* ---------- mobile tab sync ---------- */
+(function(){
+  var mob = document.getElementById('tabsMobile');
+  if (!mob) return;
+  mob.onclick = function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    var t = b.getAttribute('data-t');
+    // sync mobile tabs
+    Array.prototype.forEach.call(mob.children, function(x){ x.classList.toggle('on', x === b); });
+    // sync desktop tabs
+    var desk = document.getElementById('tabs');
+    Array.prototype.forEach.call(desk.children, function(x){ x.classList.toggle('on', x.getAttribute('data-t') === t); });
+    // toggle panels
+    Object.keys(TABS).forEach(function(k){ $(TABS[k]).classList.toggle('hidden', k !== t); });
+    if (t !== 'count') stopCam();
+    if (t === 'inv' || t === 'labels' || t === 'count') { if (!A.inv.length) loadInv(); else renderAllInv(); }
+    if (t === 'appr') loadApprovals();
+  };
+  // Override desktop tab click to also sync mobile
+  var origClick = $('tabs').onclick;
+  $('tabs').onclick = function(e){
+    origClick.call(this, e);
+    var b = e.target.closest('button'); if (!b) return;
+    var t = b.getAttribute('data-t');
+    Array.prototype.forEach.call(mob.children, function(x){ x.classList.toggle('on', x.getAttribute('data-t') === t); });
+  };
+  // Sync mobile badge with desktop badge
+  var obs = new MutationObserver(function(){
+    var bd = $('apBadge'), bm = $('apBadgeMobile');
+    if (bd && bm) { bm.textContent = bd.textContent; bm.classList.toggle('hidden', bd.classList.contains('hidden')); }
+  });
+  var apb = $('apBadge');
+  if (apb) obs.observe(apb, { attributes: true, childList: true, characterData: true, subtree: true });
+})();
+
+/* ---------- boot ---------- */
+(function(){
+  var t = ss('admTok');
+  if (t) { A.token = t; A.cur = ss('admCur') || ''; A.prefix = ss('admPrefix') || 'EC'; enter(ss('admStore') || 'Store'); }
+})();
+</script>
+</body>
+</html>

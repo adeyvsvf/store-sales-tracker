@@ -44,6 +44,64 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');
 }
 
+/**
+ * API endpoint for the externally-hosted frontend (Netlify).
+ * Accepts POST with JSON body: { action: 'functionName', args: [...] }
+ * Returns JSON: { ok: true, data: ... } or { ok: false, error: '...' }
+ *
+ * Rep functions (no token): getRepNames, repLogin, checkLabel, submitSale,
+ *   requestPriceChange, getPriceRequest, approveInStore, cancelPriceRequest
+ * Admin functions (first arg is token): adminLogin passes password directly,
+ *   all others pass token as first arg automatically.
+ */
+function doPost(e) {
+  var body, action, args;
+  try {
+    body = JSON.parse(e.postData.contents);
+    action = String(body.action || '');
+    args = body.args || [];
+  } catch (err) {
+    return jsonResp_({ ok: false, error: 'Invalid JSON body.' });
+  }
+
+  // Whitelist of allowed functions
+  var ALLOWED = {
+    // Rep (scanner) functions — no token prefix
+    getRepNames: { fn: getRepNames, tokenArg: false },
+    repLogin: { fn: repLogin, tokenArg: false },
+    checkLabel: { fn: checkLabel, tokenArg: false },
+    submitSale: { fn: submitSale, tokenArg: false },
+    requestPriceChange: { fn: requestPriceChange, tokenArg: false },
+    getPriceRequest: { fn: getPriceRequest, tokenArg: false },
+    approveInStore: { fn: approveInStore, tokenArg: false },
+    cancelPriceRequest: { fn: cancelPriceRequest, tokenArg: false },
+    // Admin functions — token is first arg (already in args from client)
+    adminLogin: { fn: adminLogin, tokenArg: false }, // password, not token
+    getSalesHistory: { fn: getSalesHistory, tokenArg: true },
+    getInventory: { fn: getInventory, tokenArg: true },
+    createLabels: { fn: createLabels, tokenArg: true },
+    getInStockLabels: { fn: getInStockLabels, tokenArg: true },
+    saveStockCount: { fn: saveStockCount, tokenArg: true },
+    getApprovals: { fn: getApprovals, tokenArg: true },
+    decidePrice: { fn: decidePrice, tokenArg: true }
+  };
+
+  var entry = ALLOWED[action];
+  if (!entry) return jsonResp_({ ok: false, error: 'Unknown action: ' + action });
+
+  try {
+    var result = entry.fn.apply(null, args);
+    return jsonResp_({ ok: true, data: result });
+  } catch (err) {
+    return jsonResp_({ ok: false, error: err.message || String(err) });
+  }
+}
+
+function jsonResp_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 /* ============================== SETUP ============================== */
 
 function setup() {
