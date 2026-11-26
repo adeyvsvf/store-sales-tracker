@@ -1,0 +1,8 @@
+[build]
+  publish = "store-sales-tracker/site"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "camera=*, microphone=*"
+    X-Frame-Options = "SAMEORIGIN"
